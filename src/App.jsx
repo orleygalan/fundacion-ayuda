@@ -1,40 +1,73 @@
-import './App.css'
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import MainHomen from './Component/Routes/MainHome'
-import MenuBrowserRouter from './Component/Routes/MenuBrowserRouter'
-import InformacioFundacion from './Component/Routes/InformacionFundacion'
-import ZonadePublicacion from './Component/Routes/ZonaDePublicacion'
-import Galeria from './Component/Routes/Galeria'
-import Chat from './Component/Routes/Chat'
-import Curriculum from './Component/Routes/Curriculum'
-import RevisionUsuario from './Component/Routes/RevisionUsuario';
-import DonacionFormu from './Component/Routes/DonacionFormu';
-import AnuncioBiblicos from './Component/Routes/AnuncioBiblicos';
-import AnalyticsTracker from './AnalyticsTracker';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { MOSTRAR_DONACION } from "./Component/confgSDK/marca";
+import DatosProvider from "./Component/reutilizarPartes/DatosProvider";
+import SesionProvider from "./Component/reutilizarPartes/SesionProvider";
+import LayoutPrivado from "./Component/reutilizarPartes/LayoutPrivado";
+import LayoutPublico from "./Component/reutilizarPartes/LayoutPublico";
+import { EsqueletoApp } from "./Component/reutilizarPartes/Esqueletos";
+import { useSesion } from "./Component/hooks/useSesion";
+import Acceso from "./Component/Routes/Acceso";
+import MiDia from "./Component/Routes/MiDia";
+import InformacionFundacion from "./Component/Routes/InformacionFundacion";
+import Galeria from "./Component/Routes/Galeria";
+import Chat from "./Component/Routes/Chat";
+import Grupos from "./Component/Routes/Grupos";
+import Invitacion from "./Component/Routes/Invitacion";
+import Curriculum from "./Component/Routes/Curriculum";
+import RevisionUsuario from "./Component/Routes/RevisionUsuario";
+import DonacionFormu from "./Component/Routes/DonacionFormu";
+import AnuncioBiblicos from "./Component/Routes/AnuncioBiblicos";
+import NoEncontrada from "./Component/Routes/NoEncontrada";
+import AnalyticsTracker from "./AnalyticsTracker";
 
+function Rutas() {
+    const { user, registrado, cargando } = useSesion();
+    const { pathname } = useLocation();
 
-function App() {
+    // Sin esta espera, quien ya tiene sesión vería un instante la vista de visitante.
+    if (cargando) return <EsqueletoApp />;
 
+    // Entró con Google o Facebook pero no ha aceptado términos y privacidad:
+    // no es una cuenta todavía, así que solo puede terminar el registro.
+    if (user && !registrado) {
+        return (
+            <Routes>
+                <Route path="/registro" element={<Acceso key="registro" registro />} />
+                <Route path="/acceso" element={<Navigate to="/registro" replace state={{ sinCuenta: true }} />} />
+                <Route path="*" element={<Navigate to="/registro" replace state={{ desde: pathname }} />} />
+            </Routes>
+        );
+    }
 
-  return (
-    <div className='mainContent'>
-      <BrowserRouter>
-        <MenuBrowserRouter />
-        <AnalyticsTracker />
+    return (
         <Routes>
-          <Route path='/' element={<RevisionUsuario /> } />
-          <Route path='/mainHomen' element={<MainHomen />} />
-          <Route path='/anuncioBiblicos' element={<AnuncioBiblicos />} />
-          <Route path='/informacioFundacion' element={<InformacioFundacion />} />
-          <Route path='/zonadePublicacion' element={<ZonadePublicacion />} />
-          <Route path='/galeria' element={<Galeria />} />
-          <Route path='/chat' element={<Chat />} />   
-          <Route path='/curriculum' element={<Curriculum />} />
-          <Route path='/Donacion' element={ <DonacionFormu /> } />
+            <Route path="/acceso" element={<Acceso key="acceso" />} />
+            <Route path="/registro" element={<Acceso key="registro" registro />} />
+            <Route element={user ? <LayoutPrivado /> : <LayoutPublico />}>
+                <Route path="/" element={user ? <MiDia /> : <RevisionUsuario />} />
+                <Route path="/anuncioBiblicos" element={<AnuncioBiblicos />} />
+                <Route path="/informacioFundacion" element={<InformacionFundacion />} />
+                <Route path="/galeria" element={<Galeria />} />
+                <Route path="/chat" element={<Chat />} />
+                <Route path="/grupos" element={<Grupos />} />
+                <Route path="/invitacion/:grupo/:codigo" element={<Invitacion />} />
+                <Route path="/curriculum" element={<Curriculum />} />
+                {MOSTRAR_DONACION && <Route path="/Donacion" element={<DonacionFormu />} />}
+                <Route path="*" element={<NoEncontrada />} />
+            </Route>
         </Routes>
-      </BrowserRouter>
-    </div>
-  )
+    );
 }
 
-export default App
+export default function App() {
+    return (
+        <SesionProvider>
+            <DatosProvider>
+                <BrowserRouter>
+                    <AnalyticsTracker />
+                    <Rutas />
+                </BrowserRouter>
+            </DatosProvider>
+        </SesionProvider>
+    );
+}

@@ -1,13 +1,8 @@
-import { Provider } from "react-redux"
-import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
-import './index.css'
-import store from "./Component/ReduxConfig/store.js"
+import ReactDOM from "react-dom/client";
+import App from "./App.jsx";
+import { iniciarTema } from "./Component/hooks/tema";
+import "./index.css";
+import "./App.css";
 
-const root = ReactDOM.createRoot(document.getElementById('root'))
-
-root.render(
-  <Provider store={store}>
-    <App />
-  </Provider>,
-)
+iniciarTema();
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);

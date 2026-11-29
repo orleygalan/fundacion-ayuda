@@ -1,232 +1,153 @@
-import { onAuthStateChanged } from "firebase/auth";
 import { useEffect, useState } from "react";
-import { auth, db } from "../confgSDK/SDK";
-import SesionDirecto from "../reutilizarPartes/SesionDirecto";
-import { faArrowLeft, faPaperPlane, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { collection, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
+import { faComments } from "@fortawesome/free-solid-svg-icons";
+import { Search } from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import logoFundacion from '../img/logoFundacion1.png';
-import { collection, doc, addDoc, onSnapshot, serverTimestamp, query, where, orderBy, setDoc } from 'firebase/firestore';
+import { db } from "../confgSDK/SDK";
+import { milisegundos } from "../hooks/contenido";
+import { useSesion } from "../hooks/useSesion";
+import { nombreDeAdmin, usePerfilesAdmin } from "../hooks/usePerfilesAdmin";
+import Pagina from "../reutilizarPartes/Pagina";
+import Conversacion from "../reutilizarPartes/Conversacion";
+import BuscarUsuarios from "../reutilizarPartes/BuscarUsuarios";
+import EnBarra from "../reutilizarPartes/EnBarra";
+import { Aviso } from "../reutilizarPartes/Estados";
+import { EsqueletoLista } from "../reutilizarPartes/Esqueletos";
 
-const ADMIN_ID = ['UQxvX9IejVW8OOjF2KMek9Jti7M2', '7WIvYvqLUMVLYhkw0CBZaXvDH012', 'WsbosRG1AbR29dj3zPjlQ1HDEtG2'];
+const miPerfil = (user) => ({ nombre: user.displayName || user.email || "Visitante", foto: user.photoURL || "" });
 
-export default function Chat() {
-    const [loggedIn, setLoggedIn] = useState(false);
-    const [popChatDelAdmin, setPopChatDelAdmin] = useState(false);
-    const [imgLogoMostrarCompleto, setImgLogoMostrarCompleto] = useState(false);
-    const [selectedChatId, setSelectedChatId] = useState(null);
-    const [selectedChat, setSelectedChat] = useState(null);
-    const [messages, setMessages] = useState([]);
-    const [newMessage, setNewMessage] = useState('');
-    const [chats, setChats] = useState([]);
-    const [userId, setUserId] = useState(null);
-    const [userEmail, setUserEmail] = useState(null);
-    const [userDisplayName, setUserDisplayName] = useState(null);
+function Chats() {
+    const { user, esAdmin } = useSesion();
+    const { ids: administradores, perfiles } = usePerfilesAdmin();
+    const [chats, setChats] = useState(null);
+    const [seleccionado, setSeleccionado] = useState(null);
+    const [creando, setCreando] = useState(false);
+    const [buscando, setBuscando] = useState(false);
+    const [error, setError] = useState(null);
 
-    // Estado de autenticacion y datos de los usuario logeados
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, user => {
-            if (user) {
-                setLoggedIn(true);
-                setUserId(user.uid);
-                setUserEmail(user.email);
-                setUserDisplayName(user.displayName);
-                if (!ADMIN_ID.includes(user.uid)) {
-                    fetchUserChats(user.uid);
-                } else {
-                    fetchAllChats();
-                }
-            } else {
-                setLoggedIn(false);
-            }
-        });
-        return unsubscribe;
-    }, []);
+    // Cada quien, administrador o no, ve solo las conversaciones en las que participa.
+    useEffect(() => onSnapshot(
+        query(collection(db, "chats"), where("clientes", "array-contains", user.uid)),
+        (snapshot) => setChats(snapshot.docs
+            .map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))
+            .sort((a, b) => milisegundos(b.actualizado) - milisegundos(a.actualizado))),
+        (e) => {
+            console.error("Error al obtener los chats:", e);
+            setError("No se pudieron cargar tus chats. Recarga la página.");
+        },
+    ), [user.uid]);
 
-    useEffect(() => {
-        console.log('Chats:', chats);
-    }, [chats]);
+    if (!chats) return error ? <Aviso tipo="error">{error}</Aviso> : <EsqueletoLista texto="Cargando chats..." cantidad={5} />;
 
-    // Obtener los chats del usuario
-    const fetchUserChats = (userId) => {
-        const q = query(collection(db, 'chats'), where('clientes', 'array-contains', userId));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const fetchedChats = snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
-            setChats(fetchedChats);
-        });
-        return unsubscribe;
+    const elOtro = (chat) => chat.clientes?.find((id) => id !== user.uid) || user.uid;
+
+    const datos = (chat) => {
+        const otro = elOtro(chat);
+        const guardado = perfiles[otro] || chat.participantes?.[otro];
+        if (administradores.includes(otro)) {
+            return { titulo: guardado?.nombre || nombreDeAdmin(otro, perfiles, administradores), foto: guardado?.foto || "/logo.svg", rol: "Administrador" };
+        }
+        return { titulo: guardado?.nombre || chat.userName || "Visitante", foto: guardado?.foto || chat.userPhotoUrl || "/logo.svg" };
     };
 
-    // Obtener todos los chats para el administrador
-    const fetchAllChats = () => {
-        const unsubscribe = onSnapshot(collection(db, 'chats'), (snapshot) => {
-            const fetchedChats = snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
-            setChats(fetchedChats);
-        });
-        return unsubscribe;
+    const sinChat = administradores.filter((id) => id !== user.uid && !chats.some((c) => c.clientes?.includes(id)));
+
+    // "otro" es un administrador o, si escribe un administrador, cualquier usuario.
+    const iniciarChat = async (otroUid, otro) => {
+        setBuscando(false);
+        const existente = chats.find((c) => c.clientes?.includes(otroUid));
+        if (existente) {
+            setSeleccionado(existente.id);
+            return;
+        }
+        setCreando(true);
+        setError(null);
+        try {
+            // El identificador siempre pone primero a quien no es el administrador que atiende.
+            const [persona, admin] = otro ? [otroUid, user.uid] : [user.uid, otroUid];
+            const id = `${persona}_${admin}`;
+            const yo = miPerfil(user);
+            const datosPersona = otro ? { nombre: otro.nombre, foto: otro.foto || "" } : yo;
+            await setDoc(doc(db, "chats", id), {
+                clientes: [persona, admin],
+                userName: datosPersona.nombre,
+                userPhotoUrl: datosPersona.foto || null,
+                participantes: otro ? { [user.uid]: yo, [otroUid]: datosPersona } : { [user.uid]: yo },
+                actualizado: serverTimestamp(),
+            });
+            setSeleccionado(id);
+        } catch (e) {
+            console.error("Error al crear el chat:", e);
+            setError("No se pudo iniciar el chat. Intenta de nuevo.");
+        } finally {
+            setCreando(false);
+        }
     };
 
-    // Manejar la entrada a un chat
-    const handleEntrada = (chatId) => {
-        const chat = chats.find(c => c.id === chatId);
-        setSelectedChatId(chatId);
-        setSelectedChat(chat);
-        setPopChatDelAdmin(true);
-        fetchMessages(chatId);
-    };
+    // Solo sirve para ordenar la lista: si falla, el mensaje ya quedó enviado.
+    const marcarActividad = (id) => updateDoc(doc(db, "chats", id), { actualizado: serverTimestamp() })
+        .catch((e) => console.warn("No se actualizó el orden del chat:", e.code));
 
-    // Manejar la salida de un chat
-    const handleSalida = () => {
-        setPopChatDelAdmin(false);
-        setMessages([]);
-    };
-
-    // Mostrar el logo completo
-    const mostrarLogoCompleto = () => {
-        setImgLogoMostrarCompleto(true);
-    };
-
-    // Cerrar la vista del logo completo
-    const cerrarVistaLogoCompleto = () => {
-        setImgLogoMostrarCompleto(false);
-    };
-
-    // Obtener los mensajes de los chat específico
-    const fetchMessages = (chatId) => {
-        const q = query(collection(db, 'chats', chatId, 'messages'), orderBy('timestamp', 'asc'));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const fetchedMessages = snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
-            setMessages(fetchedMessages);
-        });
-        return () => unsubscribe();
-    };
-
-    // Enviar un nuevo mensaje
-    const enviarMensaje = async () => {
-        if (!newMessage.trim()) return;
-        await addDoc(collection(db, 'chats', selectedChatId, 'messages'), {
-            contenido: newMessage,
-            remitente: userId,
-            timestamp: serverTimestamp()
-        });
-        setNewMessage('');
-    };
-
-    // Iniciar un nuevo chat de parte del usuario
-    const iniciarNuevoChat = async () => {
-        const user = auth.currentUser;
-        const nuevoChatRef = doc(collection(db, 'chats'));
-        await setDoc(nuevoChatRef, {
-            clientes: [userId, ADMIN_ID[0]],
-            userName: userDisplayName,
-            userPhotoUrl: user.photoURL
-        });
-        handleEntrada(nuevoChatRef.id);
-    };
+    const actual = chats.find((c) => c.id === seleccionado);
 
     return (
-        <div className="contentChat content">
-            {loggedIn ? (
-                <div className="definicionContentChat">
-                    <header className="encabezado">
-                        <div className="namePage">
-                        <h3>FUNDACION CENTRO DE INFLUENCIA MISIONERO EMPRESARIAL</h3>
-                        <h4>MANOS QUE AYUDAN</h4>
-                        </div>
-                        <div onClick={mostrarLogoCompleto} className="resgistradoLogoFundaMostrar">
-                            <img src={logoFundacion} alt="Logo Fundación" />
-                        </div>
-                        {imgLogoMostrarCompleto && (
-                            <div className="contentRegistroMostrarCompletoLogo">
-                                <FontAwesomeIcon onClick={cerrarVistaLogoCompleto} className="RegisterCerrarFundacloseFotoCompleta" icon={faXmark} />
-                                <div className="RegistroBarraFundaLogo">
-                                    <img src={logoFundacion || 'defaultPhotoURL'} alt="Logo Fundación Completo" />
-                                </div>
-                            </div>
-                        )}
-                    </header>
-                    <div className="contentChatPublicidad">
-                        <div className="scrollUsuarios">
-                            {chats.map(chat => (
-                                <div key={chat.id} onClick={() => handleEntrada(chat.id)} className="chatDelAdministrador">
-                                    {ADMIN_ID.includes(userId) && (
-                                        <div className="datosChatUsuario">
-                                            <div className="fotoDelAbministrador">
-                                                <img src={chat.userPhotoUrl} alt="" />
-                                            </div>
-                                            <h5>{chat.userName}</h5>
-                                        </div>
-                                    )}
-                                    {!ADMIN_ID.includes(userId) && (
-                                        <div className="dataAdminChat">
-                                            <div className="fotoDelosUsuarios">
-                                                <img src={logoFundacion} alt="" />
-                                            </div>
-                                            <h5>Fundación Centro de Influencia Misionero Empresarial Manos que Ayudan</h5>
-                                        </div>
-                                    )}
-                                </div>
-                            ))}
-                            {!ADMIN_ID.includes(userId) && chats.length === 0 && (
-                                <button className="iniciarNuevoChat" onClick={iniciarNuevoChat}>Iniciar Nuevo Chat</button>
-                            )}
-                        </div>
-                    </div>
-                    <div className="popChatDelAdmin">
-                        {popChatDelAdmin && selectedChat && (
-                            <div className="conversacionCliente">
-                                <div className="barraChat">
-                                    <FontAwesomeIcon onClick={handleSalida} className="salirDePopUpChat" icon={faArrowLeft} />
-                                    {ADMIN_ID.includes(userId) ? (
-                                        <div className="fotoDelosUsuarios">
-                                            <img src={selectedChat.userPhotoUrl} alt={selectedChat.userName} />
-                                        </div>
-                                    ) : (
-                                        <div className="fotoDelosUsuarios">
-                                            <img src={logoFundacion} alt="Logo Fundación" />
-                                        </div>
-                                    )}
-                                    <h5 className="nameClienteHablar">{ADMIN_ID.includes(userId) ? selectedChat.userName : "Fundación Centro de Influencia Misionero Empresarial Manos que Ayudan"}</h5>
-                                </div>
-                                <div className="clienteReflejadoEnScroll">
-                                    <div className="scrollChatearCoversation">
-                                        {messages.map(msg => (
-                                            <div key={msg.id} className={msg.remitente === userId ? "mensajeEnviado" : "mensajeRecibido"}>
-                                                <div className="escritor">{msg.contenido}</div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div className="contentChatear">
-                                    <div className="chatear">
-                                        <input
-                                            className="newMessage"
-                                            type="text"
-                                            value={newMessage}
-                                            onChange={(e) => setNewMessage(e.target.value)}
-                                            placeholder="Preguntame lo que Gustes..."
-                                        />
-                                        <FontAwesomeIcon className="Enviar" onClick={enviarMensaje} icon={faPaperPlane} />
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
+        <div className={actual ? "chat con-seleccion" : "chat"}>
+            <aside className="chat-lista">
+                {error && <Aviso tipo="error">{error}</Aviso>}
+                {chats.length > 0 && <p className="chat-titulo">Conversaciones</p>}
+                {chats.map((chat) => {
+                    const { titulo, foto, rol } = datos(chat);
+                    return (
+                        <button type="button" key={chat.id} className={chat.id === seleccionado ? "activo" : ""} onClick={() => setSeleccionado(chat.id)}>
+                            <img src={foto} alt="" referrerPolicy="no-referrer" />
+                            <span>{titulo}{rol && <small>{rol}</small>}</span>
+                        </button>
+                    );
+                })}
+                {sinChat.length > 0 && <p className="chat-titulo">Escribir a un administrador</p>}
+                {sinChat.map((id) => (
+                    <button type="button" key={id} disabled={creando} onClick={() => iniciarChat(id)}>
+                        <img src={perfiles[id]?.foto || "/logo.svg"} alt="" referrerPolicy="no-referrer" />
+                        <span>{nombreDeAdmin(id, perfiles, administradores)}<small>Administrador</small></span>
+                    </button>
+                ))}
+                {esAdmin && !chats.length && <Aviso>Todavía no tienes conversaciones.</Aviso>}
+            </aside>
+            {esAdmin && (
+                <EnBarra>
+                    <button type="button" className="buscar-usuarios" onClick={() => setBuscando(true)} disabled={creando} aria-label="Buscar usuarios">
+                        <Search size={18} aria-hidden="true" /> <span>Buscar usuarios</span>
+                    </button>
+                </EnBarra>
+            )}
+            {buscando && (
+                <BuscarUsuarios miUid={user.uid} onCerrar={() => setBuscando(false)} onElegir={(u) => iniciarChat(u.uid, u)} />
+            )}
+            {actual ? (
+                <Conversacion
+                    key={actual.id}
+                    ruta={`chats/${actual.id}/messages`}
+                    userId={user.uid}
+                    onSalir={() => setSeleccionado(null)}
+                    onEnviado={() => marcarActividad(actual.id)}
+                    encabezado={(
+                        <>
+                            <img src={datos(actual).foto} alt="" referrerPolicy="no-referrer" />
+                            <strong>{datos(actual).titulo}</strong>
+                        </>
+                    )}
+                />
             ) : (
-                <div className="chatInicioSesion">
-                    <SesionDirecto />
-                </div>
+                <div className="chat-hueco"><FontAwesomeIcon icon={faComments} /><p>Elige una conversación o un administrador para escribirle.</p></div>
             )}
         </div>
+    );
+}
+
+export default function Chat() {
+    return (
+        <Pagina titulo="Chat" texto="Conversaciones privadas." tono="menta" icono={faComments} completa>
+            <Chats />
+        </Pagina>
     );
 }

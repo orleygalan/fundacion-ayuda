@@ -1,71 +1,134 @@
+/* Dirección "Huerto": tinta verde profunda sobre bloques de color vivos. */
 :root {
-    font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-    line-height: 1.5;
-    font-weight: 400;
-  
-    color-scheme: light dark;
-    color: black;
-    background-color: white;
-  
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  
-  a {
-    font-weight: 500;
-    color: #646cff;
-    text-decoration: inherit;
-  }
-  a:hover {
-    color: #535bf2;
-  }
-  body {
-    margin: 0;
-    display: flex;
-    place-items: center;
-    min-width: 320px;
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    background-color: #d6f2ff;
-  }
-  
-  h1 {
-    font-size: 3.2em;
-    line-height: 1.1;
-  }
-  
-  button {
-    border-radius: 8px;
-    border: 1px solid transparent;
-    padding: 0.6em 1.2em;
-    font-size: 1em;
-    font-weight: 500;
-    font-family: inherit;
-    background-color: #1a1a1a;
-    cursor: pointer;
-    transition: border-color 0.25s;
-  }
-  button:hover {
-    border-color: #646cff;
-  }
-  button:focus,
-  button:focus-visible {
-    outline: 4px auto -webkit-focus-ring-color;
-  }
-  
-  @media (prefers-color-scheme: light) {
-    :root {
-      color: #213547;
-      background-color: #ffffff;
-    }
-    a:hover {
-      color: #747bff;
-    }
-    button {
-      background-color: #f9f9f9;
-    }
-  }
-  
+    --tinta: #10271f;
+    --tinta-suave: #4a5f56;
+    --papel: #f3f1e7;
+    --blanco: #ffffff;
+    --lima: #c9f26b;
+    --coral: #ff8a6b;
+    --sol: #ffcb3d;
+    --cielo: #9ad8ff;
+    --lila: #d2b8ff;
+    --menta: #9fe8c3;
+    --rosa: #ffb3d1;
+    --peligro: #b3201a;
+    --verde: #1f7a2e;
+    --borde: #e3e6da;
+    --suave: #eef3e4;
+
+    /* Colores que cambian con el tema. */
+    --superficie: var(--blanco);
+    --texto: var(--tinta);
+    --texto-suave: var(--tinta-suave);
+    --accion: var(--tinta);
+    --accion-texto: var(--blanco);
+    --verde-texto: var(--verde);
+    --error: var(--peligro);
+    --peligro-suave: #ffe3dd;
+    --hueso: #e2e5d8;
+    --hueso-luz: #f4f5ee;
+    /* Foco: anillo fino verde y un halo suave en los campos. */
+    --foco: rgba(31, 122, 46, 0.6);
+    --halo: rgba(31, 122, 46, 0.14);
+    --barra: rgba(16, 39, 31, 0.22);
+    --barra-encima: rgba(16, 39, 31, 0.4);
+
+    --radio: 28px;
+    --radio-chico: 16px;
+    --titulo: "Bricolage Grotesque", "Arial Black", sans-serif;
+
+    color-scheme: light;
+    font-family: "DM Sans", system-ui, sans-serif;
+    line-height: 1.55;
+    --dibujo: url("/fondo.svg");
+
+    color: var(--texto);
+    background: var(--papel) var(--dibujo);
+}
+
+:root[data-tema="oscuro"] {
+    color-scheme: dark;
+    --dibujo: url("/fondo-oscuro.svg");
+    --papel: #0a1410;
+    --superficie: #142720;
+    --texto: #edf3e8;
+    --texto-suave: #a9beb3;
+    --accion: var(--lima);
+    --accion-texto: var(--tinta);
+    --borde: #2b443a;
+    --suave: #1f372d;
+    --verde-texto: var(--lima);
+    --error: #ffa298;
+    --peligro-suave: #45201d;
+    --hueso: #1f372d;
+    --hueso-luz: #2f4d40;
+    --foco: rgba(201, 242, 107, 0.6);
+    --halo: rgba(201, 242, 107, 0.14);
+    --barra: rgba(237, 243, 232, 0.18);
+    --barra-encima: rgba(237, 243, 232, 0.34);
+}
+
+.tono-lima { --tono: var(--lima); }
+.tono-coral { --tono: var(--coral); }
+.tono-sol { --tono: var(--sol); }
+.tono-cielo { --tono: var(--cielo); }
+.tono-lila { --tono: var(--lila); }
+.tono-menta { --tono: var(--menta); }
+.tono-rosa { --tono: var(--rosa); }
+
+[class*="tono-"] {
+    --hueso: #e2e5d8;
+    --hueso-luz: #f4f5ee;
+    --papel: #f3f1e7;
+    --superficie: var(--blanco);
+    --texto: var(--tinta);
+    --texto-suave: var(--tinta-suave);
+    --accion: var(--tinta);
+    --accion-texto: var(--blanco);
+    --error: var(--peligro);
+    --peligro-suave: #ffe3dd;
+    color: var(--tinta);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Barras de scroll finas y redondeadas, sin flechas, en toda la aplicación. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 999px; background: var(--barra) padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--barra-encima); }
+/* Firefox no entiende lo anterior: usa su versión estándar. */
+@supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: var(--barra) transparent; }
+}
+body { margin: 0; min-width: 280px; }
+
+h1, h2, h3 {
+    font-family: var(--titulo);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.5em;
+    text-wrap: balance;
+}
+h1 { font-size: clamp(2.2rem, 5.5vw, 4rem); }
+h2 { font-size: clamp(1.6rem, 3vw, 2.3rem); }
+h3 { font-size: 1.3rem; }
+p { margin: 0 0 1em; }
+a { color: inherit; font-weight: 700; text-underline-offset: 3px; overflow-wrap: anywhere; }
+img, video { max-width: 100%; display: block; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+:focus-visible {
+    outline: 2px solid var(--foco);
+    outline-offset: 2px;
+}
+/* En los campos basta el borde y un halo suave, sin anillo grueso. */
+:is(input, textarea, select):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--halo); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}

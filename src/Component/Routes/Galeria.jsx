@@ -1,118 +1,44 @@
-import { onAuthStateChanged } from "firebase/auth";
-import { useEffect, useState } from "react";
-import { auth, db } from "../confgSDK/SDK";
-import { collection, getDocs } from "firebase/firestore";
-import SesionDirecto from "../reutilizarPartes/SesionDirecto";
-import logoFundacion from '../img/logoFundacion1.png';
+import { useState } from "react";
+import { faPlay, faImages } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faXmark, faChevronLeft, faChevronRight } from "@fortawesome/free-solid-svg-icons";
+import { usePublicaciones } from "../hooks/usePublicaciones";
+import Pagina from "../reutilizarPartes/Pagina";
+import Medio from "../reutilizarPartes/Medio";
+import Visor from "../reutilizarPartes/Visor";
+import { esVideo } from "../reutilizarPartes/esVideo";
+import { Aviso } from "../reutilizarPartes/Estados";
+import { EsqueletoRejilla } from "../reutilizarPartes/Esqueletos";
 
-export default function Galeria() {
-    const [logedIn, setLogedIn] = useState(false);
-    const [imgLogoMostrarCompleto, setImgLogoMostrarCompleto] = useState(false);
-    const [imageUrls, setImageUrls] = useState([]);
-    const [mostrarCompletaFotoGaleria, setMostrarCompletaFotoGaleria] = useState(false);
-    const [currentImageIndex, setCurrentImageIndex] = useState(0);
+function Fotos() {
+    const { publicaciones: todas, cargando, error } = usePublicaciones();
+    const publicaciones = todas.filter((p) => p.url);
+    const [abierta, setAbierta] = useState(null);
 
-    // estado de autenticación del usuario
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, user => {
-            if (user) {
-                setLogedIn(true);
-            } else {
-                setLogedIn(false);
-            }
-        });
-        return unsubscribe;
-    }, []);
-
-    //btener todas las imágenes de la base de datos Firestore
-    useEffect(() => {
-        const fetchImages = async () => {
-            try {
-                const collectionRef = collection(db, "copyOfTheUuidLibraryUrl");
-                const snapshot = await getDocs(collectionRef);
-                const urls = snapshot.docs.map(doc => doc.data().url);
-                setImageUrls(urls);
-            } catch (error) {
-                console.error("Error fetching images: ", error);
-            }
-        };
-
-        fetchImages();
-    }, []);
-
-    const mostrarLogoCompleto = () => {
-        setImgLogoMostrarCompleto(true);
-    };
-
-    const cerrarVistaLogoCompleto = () => {
-        setImgLogoMostrarCompleto(false);
-    };
-
-    const handleImageClick = (index) => {
-        setCurrentImageIndex(index);
-        setMostrarCompletaFotoGaleria(true);
-    };
-
-    const handleCloseFullImage = () => {
-        setMostrarCompletaFotoGaleria(false);
-    };
-
-    //Mostrar la imagen anterior en la galería
-    const handlePrevImage = () => {
-        setCurrentImageIndex((prevIndex) => (prevIndex - 1 + imageUrls.length) % imageUrls.length);
-    };
-
-    //mostrar la imagen siguiente en la galería
-    const handleNextImage = () => {
-        setCurrentImageIndex((prevIndex) => (prevIndex + 1) % imageUrls.length);
-    };
+    if (cargando) return <EsqueletoRejilla texto="Cargando la galería..." cantidad={8} alto={180} />;
+    if (error) return <Aviso tipo="error">No se pudo cargar la galería. Recarga la página para intentar de nuevo.</Aviso>;
+    if (!publicaciones.length) return <Aviso>La galería está vacía por ahora.</Aviso>;
 
     return (
-        <div className="contentGaleria content">
-            {logedIn ? (
-                <div>
-                    <header className="encabezado">
-                        <div className="namePage">
-                        <h3>FUNDACION CENTRO DE INFLUENCIA MISIONERO EMPRESARIAL</h3>
-                        <h4>MANOS QUE AYUDAN</h4>
-                        </div>
-                        <div onClick={mostrarLogoCompleto} className="resgistradoLogoFundaMostrar">
-                            <img src={logoFundacion} alt="Logo Fundacion" />
-                        </div>
-                        {imgLogoMostrarCompleto && (
-                            <div className="contentRegistroMostrarCompletoLogo">
-                                <FontAwesomeIcon onClick={cerrarVistaLogoCompleto} className="RegisterCerrarFundacloseFotoCompleta" icon={faXmark} />
-                                <div className="RegistroBarraFundaLogo">
-                                    <img src={logoFundacion} alt="Logo Completo" />
-                                </div>
-                            </div>
-                        )}
-                    </header>
-                    <div className="contentGaleriaPublicidad">
-                        <div className="galeriaGrid">
-                            {imageUrls.map((url, index) => (
-                                <div className="galeriaItem" key={index} onClick={() => handleImageClick(index)}>
-                                    <img src={url} />
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                    {mostrarCompletaFotoGaleria && (
-                        <div className="mostrarCompletaFotoGaleria">
-                            <FontAwesomeIcon onClick={handleCloseFullImage} className="closeIcon" icon={faXmark} />
-                            <FontAwesomeIcon onClick={handlePrevImage} className="prevIcon" icon={faChevronLeft} />
-                            <img src={imageUrls[currentImageIndex]} className="fullImage" />
-                            <FontAwesomeIcon onClick={handleNextImage} className="nextIcon" icon={faChevronRight} />
-                        </div>
-                    )}
-                </div>
-            ) : (
-                <div className="galeriaInicioDeSesion">
-                    <SesionDirecto />
-                </div>
+        <>
+            <div className="galeria">
+                {publicaciones.map((publicacion, indice) => (
+                    <button type="button" key={publicacion.id} onClick={() => setAbierta(indice)} aria-label={`Abrir elemento ${indice + 1}`}>
+                        <Medio publicacion={publicacion} controles={false} />
+                        {esVideo(publicacion) && <span className="marca-video"><FontAwesomeIcon icon={faPlay} /></span>}
+                    </button>
+                ))}
+            </div>
+            {abierta !== null && (
+                <Visor publicaciones={publicaciones} indice={abierta} onCambiar={setAbierta} onCerrar={() => setAbierta(null)} />
             )}
-        </div>
+        </>
+    );
+}
+
+export default function Galeria() {
+    return (
+        <Pagina titulo="Galería" texto="Momentos que hemos compartido." tono="rosa" icono={faImages}>
+            <Fotos />
+        </Pagina>
     );
 }

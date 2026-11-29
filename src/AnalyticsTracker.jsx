@@ -1,21 +1,22 @@
-import { useEffect } from 'react';
-import { useLocation } from 'react-router';
-import { logEvent } from 'firebase/analytics';
-import { analytics } from './Component/confgSDK/SDK';
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import { logEvent } from "firebase/analytics";
+import { analyticsListo } from "./Component/confgSDK/SDK";
 
-const AnalyticsTracker = () => {
-  const location = useLocation();
+export default function AnalyticsTracker() {
+    const { pathname } = useLocation();
 
-  useEffect(() => {
-    logEvent(analytics, 'page_view', {
-      page_path: location.pathname,
-      page_location: window.location.href,
-      page_title: document.title,
-      timestamp: new Date().toISOString() 
-    });
-  }, [location]);
+    useEffect(() => {
+        window.scrollTo(0, 0);
+        analyticsListo.then((analytics) => {
+            if (!analytics) return;
+            logEvent(analytics, "page_view", {
+                page_path: pathname,
+                page_location: window.location.href,
+                page_title: document.title,
+            });
+        });
+    }, [pathname]);
 
-  return null;
-};
-
-export default AnalyticsTracker;
+    return null;
+}
