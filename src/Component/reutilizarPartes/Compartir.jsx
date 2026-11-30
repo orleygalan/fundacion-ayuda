@@ -4,7 +4,7 @@ import { faFacebookF, faTelegram, faWhatsapp, faXTwitter } from "@fortawesome/fr
 import { faEllipsis, faEnvelope, faLink } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Share2 } from "lucide-react";
-import { NOMBRE } from "../confgSDK/marca";
+import { NOMBRE, origenPublico } from "../confgSDK/marca";
 import Modal from "./Modal";
 
 const c = encodeURIComponent;
@@ -23,7 +23,7 @@ export default function Compartir({ texto, url, className, soloIcono = false, al
     const [abierto, setAbierto] = useState(false);
     const [copiado, setCopiado] = useState(null);
 
-    const enlace = url || window.location.origin;
+    const enlace = url || origenPublico();
     const mensaje = [texto, NOMBRE].filter(Boolean).join("\n\n");
 
     // El menú del dispositivo ofrece todas las aplicaciones instaladas.

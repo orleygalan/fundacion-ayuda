@@ -1,4 +1,8 @@
 export const NOMBRE = "Ministerio Semillas de Salvación";
+// Dirección oficial. Los enlaces que se comparten o invitan apuntan aquí en producción;
+// en desarrollo se usa la dirección local para poder probarlos.
+export const SITIO_URL = "https://ministeriosemillasdesalvacion.cloud";
+export const origenPublico = () => (import.meta.env.PROD ? SITIO_URL : window.location.origin);
 export const LEMA = "Compartiendo el mensaje de Fe y Esperanza.";
 export const DIRECCION = "Carrera 18D No. 24-02 Barrio Primero de Mayo";
 export const CORREO = "marcosangarita09@gmail.com";

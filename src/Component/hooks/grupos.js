@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
 import { v4 as uuidv4 } from "uuid";
 import { db } from "../confgSDK/SDK";
+import { origenPublico } from "../confgSDK/marca";
 
 const COLECCION = "grupos";
 
@@ -71,7 +72,7 @@ export const cambiarEnlace = (grupo) => updateDoc(referencia(grupo), { codigo: u
 
 // El nombre viaja en el enlace solo para mostrarlo antes de unirse.
 export const enlaceDeInvitacion = (grupo) =>
-    `${window.location.origin}/invitacion/${grupo.id}/${grupo.codigo}?n=${encodeURIComponent(grupo.nombre)}`;
+    `${origenPublico()}/invitacion/${grupo.id}/${grupo.codigo}?n=${encodeURIComponent(grupo.nombre)}`;
 
 // Quien no es miembro no puede leer el grupo: la lectura falla y eso basta.
 export const soyMiembro = (id, uid) => getDoc(doc(db, COLECCION, id))
