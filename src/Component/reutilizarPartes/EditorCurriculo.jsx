@@ -6,6 +6,7 @@ import { useVistaPrevia } from "../hooks/useVistaPrevia";
 import Modal from "./Modal";
 
 const LIMITE_FOTO = 10 * 1024 * 1024;
+const LIMITE_PDF = 20 * 1024 * 1024;
 
 // Sin "curriculo" publica uno nuevo; con él cambia nombre, oficio y foto.
 export default function EditorCurriculo({ curriculo, onCerrar }) {
@@ -77,7 +78,7 @@ export default function EditorCurriculo({ curriculo, onCerrar }) {
                     <label className="selector-archivo">
                         <FileText size={20} aria-hidden="true" />
                         {pdf ? pdf.name : "Currículum en PDF (obligatorio)"}
-                        <input type="file" accept="application/pdf,.pdf" className="solo-lector" onChange={elegir(setPdf, (a) => a.type === "application/pdf", "El currículum debe ser un PDF.")} />
+                        <input type="file" accept="application/pdf,.pdf" className="solo-lector" onChange={elegir(setPdf, (a) => a.type === "application/pdf" && a.size < LIMITE_PDF, "El currículum debe ser un PDF de menos de 20 MB.")} />
                     </label>
                 )}
                 {guardando && !curriculo && <progress value={progreso} max="100" />}

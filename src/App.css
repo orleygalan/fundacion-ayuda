@@ -1426,3 +1426,45 @@ button.fundador-foto:hover img { transform: scale(1.05); }
 @keyframes muneco-nube { to { transform: translateX(60px); } }
 .animado .sol { transform-box: fill-box; transform-origin: center; animation: muneco-sol 4s ease-in-out infinite alternate; }
 @keyframes muneco-sol { to { transform: scale(1.06); } }
+
+/* ---------- Términos y política de privacidad ----------
+   Documento de lectura: columna angosta, letra cómoda y títulos claros. */
+.legal { min-height: 100dvh; padding: 0 16px 48px; }
+.legal-cabeza { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(820px, 100%); margin: 0 auto; padding: 14px 4px; background: var(--papel); }
+.legal-marca { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--texto); font-family: var(--titulo); font-weight: 800; text-decoration: none; }
+.legal-marca img { flex: none; border-radius: 50%; background: #fff; }
+.legal-marca span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legal-volver { display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie); color: var(--texto); font-size: 0.9rem; font-weight: 600; text-decoration: none; }
+.legal-volver:hover { background: var(--suave); }
+.legal-documento { width: min(820px, 100%); margin: 8px auto 0; padding: clamp(22px, 5vw, 48px); border: 1px solid var(--borde); border-radius: 18px; background: var(--superficie); line-height: 1.65; }
+.legal-documento h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.2rem); }
+.legal-fecha { margin: 8px 0 28px; color: var(--texto-suave); font-size: 0.9rem; }
+.legal-documento section { padding-top: 6px; scroll-margin-top: 80px; }
+.legal-documento h2 { margin: 22px 0 8px; font-size: 1.15rem; letter-spacing: 0; }
+.legal-documento p { margin: 0 0 10px; }
+.legal-documento ul { display: grid; gap: 6px; margin: 0 0 10px; padding-left: 22px; }
+.legal-documento a { color: var(--verde-texto); }
+.legal-pie { display: grid; gap: 6px; margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--borde); color: var(--texto-suave); font-size: 0.92rem; }
+.legal-pie p { margin: 0; }
+@media print {
+    .legal-cabeza { position: static; }
+    .legal-documento { border: 0; padding: 0; }
+}
+
+/* ---------- Términos y privacidad en ventana ---------- */
+.casilla-legal { display: grid; justify-items: start; gap: 2px; }
+.casilla-legal .enlace-legal { margin-left: 28px; color: var(--verde-texto); font-size: 0.85rem; font-weight: 600; }
+.enlace-legal { padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.config-legal { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.modal.modal-legal { width: min(720px, 100% - 24px); height: min(680px, calc(100dvh - 24px)); overflow: hidden; }
+.modal.modal-legal > .modal-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; height: 100%; padding: 0; }
+.modal-legal-cabeza { padding: 22px 24px 14px; border-bottom: 1px solid var(--borde); }
+.modal-legal-cabeza h2 { margin: 0; padding-right: 48px; font-size: 1.35rem; }
+.modal-legal-cabeza p { margin: 4px 0 12px; color: var(--texto-suave); font-size: 0.85rem; }
+.modal-legal-cabeza > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.modal-legal-cabeza > div button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 16px; border: 2px solid var(--borde); border-radius: 999px; background: transparent; font-weight: 700; }
+.modal-legal-cabeza > div button[aria-pressed="true"] { border-color: var(--accion); background: var(--accion); color: var(--accion-texto); }
+.modal.modal-legal .modal-legal-texto { width: auto; max-width: none; margin: 0; padding: 4px 24px 20px; overflow-y: auto; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.modal-legal-texto h2 { font-size: 1.05rem; }
+.modal-legal-pie { display: flex; justify-content: flex-end; padding: 12px 24px; border-top: 1px solid var(--borde); }
+

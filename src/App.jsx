@@ -18,6 +18,7 @@ import RevisionUsuario from "./Component/Routes/RevisionUsuario";
 import DonacionFormu from "./Component/Routes/DonacionFormu";
 import AnuncioBiblicos from "./Component/Routes/AnuncioBiblicos";
 import NoEncontrada from "./Component/Routes/NoEncontrada";
+import Legal from "./Component/Routes/Legal";
 import AnalyticsTracker from "./AnalyticsTracker";
 
 function Rutas() {
@@ -33,6 +34,8 @@ function Rutas() {
         return (
             <Routes>
                 <Route path="/registro" element={<Acceso key="registro" registro />} />
+                <Route path="/terminos" element={<Legal tipo="terminos" />} />
+                <Route path="/privacidad" element={<Legal tipo="privacidad" />} />
                 <Route path="/acceso" element={<Navigate to="/registro" replace state={{ sinCuenta: true }} />} />
                 <Route path="*" element={<Navigate to="/registro" replace state={{ desde: pathname }} />} />
             </Routes>
@@ -43,6 +46,8 @@ function Rutas() {
         <Routes>
             <Route path="/acceso" element={<Acceso key="acceso" />} />
             <Route path="/registro" element={<Acceso key="registro" registro />} />
+            <Route path="/terminos" element={<Legal tipo="terminos" />} />
+            <Route path="/privacidad" element={<Legal tipo="privacidad" />} />
             <Route element={user ? <LayoutPrivado /> : <LayoutPublico />}>
                 <Route path="/" element={user ? <MiDia /> : <RevisionUsuario />} />
                 <Route path="/anuncioBiblicos" element={<AnuncioBiblicos />} />

@@ -6,12 +6,13 @@ import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { entrarConFacebook, entrarConGoogle } from "../Authentications/login";
 import { auth } from "../confgSDK/SDK";
-import { LEMA, NOMBRE, PRIVACIDAD_URL, TERMINOS_URL } from "../confgSDK/marca";
+import { LEMA, NOMBRE } from "../confgSDK/marca";
 import { pedirPermisoAvisos } from "../hooks/avisos";
 import { completarRegistro } from "../hooks/usuarios";
 import { mensajeDeError } from "../hooks/tiempo";
 import { useSesion } from "../hooks/useSesion";
 import Biblia3D from "../reutilizarPartes/Biblia3D";
+import EnlaceLegal from "../reutilizarPartes/EnlaceLegal";
 
 // Iniciar sesión y registrarse NO son lo mismo:
 // - Registro: aceptar términos y privacidad (obligatorio) crea la cuenta.
@@ -29,20 +30,24 @@ function Casillas({ acepta, onCambiar }) {
     return (
         <fieldset className="acceso-casillas">
             <legend className="solo-lector">Términos y preferencias</legend>
-            <label className="casilla-acepto">
-                <input type="checkbox" checked={acepta.terminos} onChange={marcar("terminos")} required />
-                <span>
-                    Acepto los términos y condiciones. <span className="obligatoria" aria-label="obligatoria">*</span>
-                    <a href={TERMINOS_URL} target="_blank" rel="noreferrer">Leer términos y condiciones</a>
-                </span>
-            </label>
-            <label className="casilla-acepto">
-                <input type="checkbox" checked={acepta.privacidad} onChange={marcar("privacidad")} required />
-                <span>
-                    Acepto la política de privacidad y el tratamiento de mis datos. <span className="obligatoria" aria-label="obligatoria">*</span>
-                    <a href={PRIVACIDAD_URL} target="_blank" rel="noreferrer">Leer política de privacidad y tratamiento de datos</a>
-                </span>
-            </label>
+            <div className="casilla-legal">
+                <label className="casilla-acepto">
+                    <input type="checkbox" checked={acepta.terminos} onChange={marcar("terminos")} required />
+                    <span>
+                        Acepto los términos y condiciones. <span className="obligatoria" aria-label="obligatoria">*</span>
+                    </span>
+                </label>
+                <EnlaceLegal tipo="terminos">Leer términos y condiciones</EnlaceLegal>
+            </div>
+            <div className="casilla-legal">
+                <label className="casilla-acepto">
+                    <input type="checkbox" checked={acepta.privacidad} onChange={marcar("privacidad")} required />
+                    <span>
+                        Acepto la política de privacidad y autorizo el tratamiento de mis datos personales, incluidos los sensibles. <span className="obligatoria" aria-label="obligatoria">*</span>
+                    </span>
+                </label>
+                <EnlaceLegal tipo="privacidad">Leer política de privacidad y tratamiento de datos</EnlaceLegal>
+            </div>
             <label className="casilla-acepto">
                 <input type="checkbox" checked={acepta.avisos} onChange={marcar("avisos")} />
                 <span>Quiero recibir notificaciones de publicaciones, anuncios, historias y el versículo del día. <small>Puedes cambiarlo cuando quieras en Configuración.</small></span>

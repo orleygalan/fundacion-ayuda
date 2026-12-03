@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Building2, FileText, Settings, ShieldCheck } from "lucide-react";
 import { useSesion } from "../hooks/useSesion";
 import Modal from "./Modal";
+import EnlaceLegal from "./EnlaceLegal";
 import EditorDatos from "./EditorDatos";
 import EditorContenido from "./EditorContenido";
 import InterruptorTema from "./InterruptorTema";
@@ -29,6 +30,11 @@ function General() {
 
             <h3>Notificaciones</h3>
             <InterruptorAvisos />
+            <h3>Legal</h3>
+            <div className="config-legal">
+                <EnlaceLegal tipo="terminos">Términos y condiciones</EnlaceLegal>
+                <EnlaceLegal tipo="privacidad">Política de privacidad</EnlaceLegal>
+            </div>
         </>
     );
 }

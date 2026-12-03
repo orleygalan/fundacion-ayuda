@@ -24,23 +24,14 @@ export function useMeGusta(user) {
         setPendientes((p) => [...p, id]);
         setError(false);
         try {
-            const guardar = (conNombre) => {
-                const lote = writeBatch(db);
-                lote.set(doc(db, "userLikes", uid), { photos: yaGusta ? arrayRemove(clave) : arrayUnion(clave) }, { merge: true });
-                const cambios = { likesCount: increment(yaGusta ? -1 : 1) };
-                // Junto al número se guarda quién fue, para poder mostrar la lista.
-                if (conNombre) {
-                    cambios[`gustaA.${uid}`] = yaGusta ? deleteField() : { nombre: user.displayName || user.email || "Usuario", foto: user.photoURL || "" };
-                }
-                lote.update(doc(db, PUBLICACIONES, id), cambios);
-                return lote.commit();
-            };
-            // Si las reglas solo dejan cambiar el número, el "me gusta" se guarda sin nombre.
-            await guardar(true).catch((e) => {
-                if (e.code !== "permission-denied") throw e;
-                console.warn("Las reglas no permiten guardar quién dio Me gusta.");
-                return guardar(false);
+            const lote = writeBatch(db);
+            lote.set(doc(db, "userLikes", uid), { photos: yaGusta ? arrayRemove(clave) : arrayUnion(clave) }, { merge: true });
+            // Junto al número se guarda quién fue, para poder mostrar la lista.
+            lote.update(doc(db, PUBLICACIONES, id), {
+                likesCount: increment(yaGusta ? -1 : 1),
+                [`gustaA.${uid}`]: yaGusta ? deleteField() : { nombre: user.displayName || user.email || "Usuario", foto: user.photoURL || "" },
             });
+            await lote.commit();
         } catch (e) {
             console.error("Error al actualizar el Me gusta:", e);
             setError(true);

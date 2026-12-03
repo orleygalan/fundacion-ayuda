@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { DIRECCION, LEMA, NOMBRE, PRIVACIDAD_URL, TERMINOS_URL } from "../confgSDK/marca";
+import { DIRECCION, LEMA, NOMBRE } from "../confgSDK/marca";
 import { enlaceWhatsApp, useDatos } from "../hooks/useDatos";
+import EnlaceLegal from "./EnlaceLegal";
 
 // Pie de página de la parte pública: contacto, enlaces y datos del ministerio.
 export default function PiePagina() {
@@ -34,8 +35,8 @@ export default function PiePagina() {
                     <ul className="pie-lista">
                         <li><Link to="/acceso">Iniciar sesión</Link></li>
                         <li><Link to="/registro">Registrarse</Link></li>
-                        <li><a href={TERMINOS_URL} target="_blank" rel="noreferrer">Términos y condiciones</a></li>
-                        <li><a href={PRIVACIDAD_URL} target="_blank" rel="noreferrer">Política de privacidad</a></li>
+                        <li><EnlaceLegal tipo="terminos">Términos y condiciones</EnlaceLegal></li>
+                        <li><EnlaceLegal tipo="privacidad">Política de privacidad</EnlaceLegal></li>
                     </ul>
                 </div>
             </div>

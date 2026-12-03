@@ -10,10 +10,9 @@ export const TELEFONOS = ["3134965775", "3104192453"];
 export const TELEFONO_DONACIONES = "3104192453";
 export const NIT = "901.812.496-2";
 export const MONTO_MAXIMO = 1000000;
-// Enlaces que se aceptan al registrarse. OJO: hoy apuntan a otro sitio (carneszamai.com);
-// cámbialos por los del ministerio cuando los tengas.
-export const TERMINOS_URL = "https://www.carneszamai.com/terminos-y-condiciones";
-export const PRIVACIDAD_URL = "https://www.carneszamai.com/politica-de-privacidad";
+// Documentos propios del ministerio que se aceptan al registrarse (src/Component/Routes/Legal.jsx).
+export const TERMINOS_URL = "/terminos";
+export const PRIVACIDAD_URL = "/privacidad";
 // Correo, teléfonos, NIT y fundadores son los valores iniciales: lo que se
 // guarde en Configuración los reemplaza.
 export const FUNDADORES = [
